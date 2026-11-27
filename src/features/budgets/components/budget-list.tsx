@@ -30,12 +30,12 @@ export function BudgetList({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Budget progress</CardTitle>
-        <CardDescription>MOHON MAAF, SEDANG DALAM PENGEMBANGAN.</CardDescription>
+        <CardTitle>Budget kategori</CardTitle>
+        <CardDescription>Pantau pemakaian budget bulanan di setiap kategori pengeluaran.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Fitur ini belum tersedia.</p>
+          <p className="text-sm text-muted-foreground">Belum ada budget kategori untuk ditampilkan.</p>
         ) : null}
 
         {items.map((budget) => (

@@ -1,5 +1,5 @@
 import { getCurrentUser } from "@/lib/auth/get-current-user";
-import { buildBudgetProgress } from "@/services/finance-analytics";
+import { buildBudgetProgress, buildDailyBudget } from "@/services/finance-analytics";
 import { getFinanceSnapshot } from "@/services/finance-repository";
 
 export async function getBudgetsPageData() {
@@ -8,6 +8,7 @@ export async function getBudgetsPageData() {
 
   return {
     user,
+    dailyBudget: buildDailyBudget(snapshot.wallets, snapshot.transactions),
     budgets: buildBudgetProgress(snapshot.budgets, snapshot.categories, snapshot.transactions)
   };
 }

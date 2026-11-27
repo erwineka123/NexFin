@@ -215,8 +215,7 @@ export async function getFinanceSnapshot(currentUser: AppUser | null): Promise<F
         .from("transactions")
         .select("*")
         .eq("user_id", user.id)
-        .order("transaction_date", { ascending: false })
-        .limit(50),
+        .order("transaction_date", { ascending: false }),
       supabase.from("budgets").select("*").eq("user_id", user.id),
       supabase.from("financial_goals").select("*").eq("user_id", user.id),
       supabase.from("notifications").select("*").eq("user_id", user.id).order("is_read", { ascending: true })

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { GoalList } from "@/features/goals/components/goal-list";
 import { BudgetList } from "@/features/budgets/components/budget-list";
+import { DailyBudgetCard } from "@/features/budgets/components/daily-budget-card";
 import { SummaryCard } from "@/features/dashboard/components/summary-card";
 import { ReminderFeed } from "@/features/dashboard/components/reminder-feed";
 import { TransactionTable } from "@/features/transactions/components/transaction-table";
@@ -86,6 +87,8 @@ export function DashboardOverview({ data }: { data: DashboardSnapshot }) {
           <SummaryCard key={item.label} item={item} />
         ))}
       </div>
+
+      <DailyBudgetCard budget={data.dailyBudget} />
 
       <div className="grid gap-4 lg:grid-cols-[1.3fr_0.9fr]">
         <Card>

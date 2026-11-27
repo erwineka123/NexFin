@@ -103,6 +103,14 @@ export interface SummaryMetric {
   accent: string;
 }
 
+export interface DailyBudget {
+  dailyAllowance: number;
+  spentToday: number;
+  remainingToday: number;
+  cycleEndDate: string;
+  daysRemaining: number;
+}
+
 export interface CashFlowPoint {
   label: string;
   income: number;
@@ -128,6 +136,7 @@ export interface WalletInsight {
 export interface DashboardSnapshot {
   user: AppUser | null;
   summary: SummaryMetric[];
+  dailyBudget: DailyBudget;
   cashFlow: CashFlowPoint[];
   categoryBreakdown: CategoryBreakdownPoint[];
   recentTransactions: EnrichedTransaction[];

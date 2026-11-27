@@ -4,6 +4,7 @@ import type {
   CashFlowPoint,
   Category,
   CategoryBreakdownPoint,
+  DailyBudget,
   DashboardSnapshot,
   EnrichedTransaction,
   FinancialGoal,
@@ -22,6 +23,89 @@ function startOfCurrentMonth() {
 
 function normalizePercentage(value: number) {
   return Number.isFinite(value) ? Math.min(Math.max(value, 0), 100) : 0;
+}
+
+function dateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function daysBetween(start: Date, end: Date) {
+  const startUtc = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+  const endUtc = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+  return Math.round((endUtc - startUtc) / 86_400_000);
+}
+
+export function buildDailyBudget(
+  wallets: FinanceRepositorySnapshot["wallets"],
+  transactions: Transaction[],
+  now = new Date()
+): DailyBudget {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const cycleEnd =
+    today.getDate() <= 25
+      ? new Date(today.getFullYear(), today.getMonth(), 25)
+      : new Date(today.getFullYear(), today.getMonth() + 1, 25);
+  const cycleStart = new Date(cycleEnd.getFullYear(), cycleEnd.getMonth() - 1, 26);
+  const todayKey = dateKey(today);
+  const cycleStartKey = dateKey(cycleStart);
+  const cycleEndKey = dateKey(cycleEnd);
+  const daysInCycle = daysBetween(cycleStart, cycleEnd) + 1;
+  const daysRemaining = daysBetween(today, cycleEnd) + 1;
+  const dailyBase = wallets.reduce((total, wallet) => total + wallet.balance, 0);
+  const dailyFlows = new Map<string, { income: number; expense: number }>();
+  let netCycleTransactions = 0;
+
+  transactions.forEach((transaction) => {
+    const transactionDate = new Date(transaction.transactionDate);
+    if (Number.isNaN(transactionDate.getTime())) {
+      return;
+    }
+
+    const transactionKey = dateKey(transactionDate);
+    if (transactionKey < cycleStartKey || transactionKey > todayKey) {
+      return;
+    }
+
+    const flow = dailyFlows.get(transactionKey) ?? { income: 0, expense: 0 };
+
+    if (transaction.type === "income") {
+      flow.income += transaction.amount;
+      netCycleTransactions += transaction.amount;
+    } else if (transaction.type === "expense") {
+      flow.expense += transaction.amount;
+      netCycleTransactions -= transaction.amount;
+    }
+
+    dailyFlows.set(transactionKey, flow);
+  });
+
+  const openingBalance = Math.max(0, dailyBase - netCycleTransactions);
+  const dailyAllowance = openingBalance / daysInCycle;
+  let carryOver = 0;
+
+  for (
+    let date = cycleStart;
+    date < today;
+    date = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)
+  ) {
+    const flow = dailyFlows.get(dateKey(date));
+    carryOver = Math.max(0, dailyAllowance + carryOver + (flow?.income ?? 0) - (flow?.expense ?? 0));
+  }
+
+  const todayFlow = dailyFlows.get(todayKey);
+  const allowanceToday = dailyAllowance + carryOver + (todayFlow?.income ?? 0);
+  const spentToday = todayFlow?.expense ?? 0;
+
+  return {
+    dailyAllowance: allowanceToday,
+    spentToday,
+    remainingToday: allowanceToday - spentToday,
+    cycleEndDate: cycleEndKey,
+    daysRemaining
+  };
 }
 
 export function enrichTransactions(
@@ -204,6 +288,7 @@ export function buildDashboardSnapshot(snapshot: FinanceRepositorySnapshot): Das
   return {
     user: snapshot.user,
     summary: buildSummaryMetrics(snapshot.wallets, snapshot.transactions),
+    dailyBudget: buildDailyBudget(snapshot.wallets, snapshot.transactions),
     cashFlow: buildCashFlowSeries(snapshot.transactions),
     categoryBreakdown: buildCategoryBreakdown(snapshot.transactions, snapshot.categories).slice(0, 5),
     recentTransactions: enrichedTransactions.slice(0, 6),
